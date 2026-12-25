@@ -45,9 +45,9 @@ def test_cli_full_lifecycle(tmp_path: Path, demo_data_dir: Path, capsys: pytest.
     stickers_text = (bot_dir / "stickers.yaml").read_text(encoding="utf-8")
     assert "E2" in stickers_text and "cat_coffee" in stickers_text
 
-    # 4. check on demo-data and newly initialized bot
+    # 4. check on demo-data and newly initialized bot (including --providers-file alias)
     assert cli_main(["check", "--data-dir", str(demo_data_dir)]) == 0
-    assert cli_main(["check", "--data-dir", str(bot_dir)]) == 0
+    assert cli_main(["check", "--data-dir", str(bot_dir), "--providers-file", str(bot_dir / "providers.example.yaml")]) == 0
 
     # 5. simulate & chat
     assert cli_main(["simulate", "--data-dir", str(demo_data_dir), "--mock-llm"]) == 0

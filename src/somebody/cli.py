@@ -226,6 +226,12 @@ def _cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_env_for_data_dir(data_dir: Path) -> None:
+    """Load data-dir .env first (without overwriting process env), then cwd .env as fallback."""
+    load_dotenv_file(data_dir / ".env")
+    load_dotenv_file()
+
+
 def _cmd_corpus_build(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir)
     input_path = Path(args.input) if args.input else None
@@ -237,6 +243,7 @@ def _cmd_corpus_build(args: argparse.Namespace) -> int:
         author_ids=args.author_id or None,
         sources_file=sources_file,
         replace_history=args.replace_history,
+        text_field=args.text_field,
     )
     print(f"Corpus built and locked successfully in {result.data_dir}")
     print(f"  Version: v{result.manifest.version} (clean_rules={result.manifest.clean_rules_version})")
@@ -279,8 +286,8 @@ def _cmd_sticker_label(args: argparse.Namespace) -> int:
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
-    load_dotenv_file()
     data_dir = Path(args.data_dir)
+    _load_env_for_data_dir(data_dir)
     providers_file = Path(args.providers) if args.providers else None
     audit_path = Path(args.audit_log) if args.audit_log else None
 
@@ -300,14 +307,14 @@ def _cmd_check(args: argparse.Namespace) -> int:
         audit_path=audit_path,
         mock_llm=False,
     )
-    empty_key_stickers = [s.id for s in stickers if not s.image_key]
+    empty_key_stickers = [s.id for s in stickers if not s.has_live_key]
     enabled_providers = [p.name for p in providers_cfg.providers if p.enabled]
 
     print(f"CHECK PASSED: {data_dir}")
     print(f"  Persona:           {persona.name} (is_demo={persona.is_demo})")
     print(f"  Corpus Lock:       OK (v{corpus.manifest.version}, {len(corpus)} utterances, sha256={corpus.lock.corpus_sha256[:12]}...)")
     print(f"  Static Prompt:     ~{engine.prompt_builder.static_token_estimate} tokens")
-    print(f"  Stickers:          {len(stickers)} loaded ({len(empty_key_stickers)} without live image_key)")
+    print(f"  Stickers:          {len(stickers)} loaded ({len(empty_key_stickers)} without live key)")
     print(f"  Enabled Providers: {enabled_providers or ['(none - local/random fallback only)']}")
     print(f"  Allowed Chats:     {len(persona.triggers.mention.allowed_chat_ids)} configured (allow_dm={persona.triggers.mention.allow_dm})")
     if persona.is_demo:
@@ -316,8 +323,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_simulate(args: argparse.Namespace) -> int:
-    load_dotenv_file()
     data_dir = Path(args.data_dir)
+    _load_env_for_data_dir(data_dir)
     providers_file = Path(args.providers) if args.providers else None
 
     async def _zero_sleep(_: float) -> None:
@@ -355,8 +362,8 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
 
 
 def _cmd_chat(args: argparse.Namespace) -> int:
-    load_dotenv_file()
     data_dir = Path(args.data_dir)
+    _load_env_for_data_dir(data_dir)
     providers_file = Path(args.providers) if args.providers else None
 
     async def _zero_sleep(_: float) -> None:
@@ -378,13 +385,13 @@ def _cmd_chat(args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
-    load_dotenv_file()
+    data_dir = Path(args.data_dir)
+    _load_env_for_data_dir(data_dir)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
     )
 
-    data_dir = Path(args.data_dir)
     providers_file = Path(args.providers) if args.providers else (
         Path(os.environ["SOMEBODY_PROVIDERS_FILE"])
         if os.environ.get("SOMEBODY_PROVIDERS_FILE")
@@ -413,19 +420,27 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     stickers = load_stickers(data_dir)
     providers_cfg = load_providers_config(providers_file)
 
-    app_id = os.environ.get("FEISHU_APP_ID", "").strip()
-    app_secret = os.environ.get("FEISHU_APP_SECRET", "").strip()
-    domain = os.environ.get("FEISHU_DOMAIN", "feishu").strip()
-    bot_open_id = os.environ.get("FEISHU_BOT_OPEN_ID", "").strip()
+    app_id = (os.environ.get("FEISHU_APP_ID") or os.environ.get("LARK_APP_ID") or "").strip()
+    app_secret = (os.environ.get("FEISHU_APP_SECRET") or os.environ.get("LARK_APP_SECRET") or "").strip()
+    domain = (os.environ.get("FEISHU_DOMAIN") or os.environ.get("LARK_DOMAIN") or "feishu").strip()
+    bot_open_id = (
+        os.environ.get("FEISHU_BOT_OPEN_ID")
+        or os.environ.get("BOT_OPEN_ID")
+        or os.environ.get("LARK_BOT_OPEN_ID")
+        or ""
+    ).strip()
+    bot_name = (os.environ.get("BOT_NAME") or persona.name).strip()
     if not app_id or not app_secret:
-        raise ValueError("FEISHU_APP_ID and FEISHU_APP_SECRET must be set in environment or .env")
+        raise ValueError(
+            "FEISHU_APP_ID/FEISHU_APP_SECRET (or LARK_APP_ID/LARK_APP_SECRET) must be set in environment or .env"
+        )
 
     adapter = FeishuAdapter(
         app_id=app_id,
         app_secret=app_secret,
         domain=domain,
         bot_open_id=bot_open_id,
-        bot_name=persona.name,
+        bot_name=bot_name,
     )
     engine = SomebodyEngine(
         data_dir=data_dir,
@@ -528,6 +543,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cbuild.add_argument("--data-dir", required=True, help="Target data directory")
     p_cbuild.add_argument("--input", required=False, help="Input file (txt/jsonl/csv/sqlite/feishu-json)")
     p_cbuild.add_argument("--format", default="auto", choices=SUPPORTED_FORMATS, help="Input format")
+    p_cbuild.add_argument("--text-field", default=None, help="Explicit text field/column name for jsonl/csv/sqlite")
     p_cbuild.add_argument("--author-id", action="append", default=[], help="Restrict import to author ID(s)")
     p_cbuild.add_argument("--sources-file", default=None, help="Optional sources.yaml override")
     p_cbuild.add_argument("--replace-history", action="store_true", help="Discard prior raw history before import")
@@ -544,7 +560,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_slabel = sub_sticker.add_parser("label", help="Scan images and generate stickers.yaml entries")
     p_slabel.add_argument("--data-dir", required=True, help="Target data directory")
     p_slabel.add_argument("--images-dir", required=True, help="Local directory containing sticker images")
-    p_slabel.add_argument("--providers", default=None, help="Path to providers.yaml")
+    p_slabel.add_argument("--providers", "--providers-file", dest="providers", default=None, help="Path to providers.yaml")
     p_slabel.add_argument("--provider", default=None, help="Specific vision provider name")
     p_slabel.add_argument("--stub-only", action="store_true", help="Write TODO stub descriptions without LLM calls")
     p_slabel.set_defaults(func=_cmd_sticker_label)
@@ -552,14 +568,14 @@ def build_parser() -> argparse.ArgumentParser:
     # check
     p_check = sub.add_parser("check", help="Pre-restart validation without connecting to live IM")
     p_check.add_argument("--data-dir", required=True, help="Data directory")
-    p_check.add_argument("--providers", default=None, help="Optional providers.yaml path")
+    p_check.add_argument("--providers", "--providers-file", dest="providers", default=None, help="Optional providers.yaml path")
     p_check.add_argument("--audit-log", default=None, help="Optional audit.jsonl path")
     p_check.set_defaults(func=_cmd_check)
 
     # simulate
     p_sim = sub.add_parser("simulate", help="Run local sandbox simulation")
     p_sim.add_argument("--data-dir", required=True, help="Data directory")
-    p_sim.add_argument("--providers", default=None, help="Optional providers.yaml path")
+    p_sim.add_argument("--providers", "--providers-file", dest="providers", default=None, help="Optional providers.yaml path")
     p_sim.add_argument("--mock-llm", action="store_true", help="Use offline deterministic mock LLM")
     p_sim.add_argument("--chat-id", default="sim-chat-1", help="Simulated chat ID")
     p_sim.add_argument("--message", action="append", default=[], help="Custom message(s) to simulate")
@@ -570,7 +586,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_chat = sub.add_parser("chat", help="Single-turn local sandbox test")
     p_chat.add_argument("message", help="Message to send to the clone")
     p_chat.add_argument("--data-dir", required=True, help="Data directory")
-    p_chat.add_argument("--providers", default=None, help="Optional providers.yaml path")
+    p_chat.add_argument("--providers", "--providers-file", dest="providers", default=None, help="Optional providers.yaml path")
     p_chat.add_argument("--mock-llm", action="store_true", help="Use offline deterministic mock LLM")
     p_chat.add_argument("--chat-id", default="sim-chat-1", help="Simulated chat ID")
     p_chat.set_defaults(func=_cmd_chat)
@@ -578,7 +594,7 @@ def build_parser() -> argparse.ArgumentParser:
     # serve
     p_serve = sub.add_parser("serve", help="Run live Feishu/Lark WebSocket bot service")
     p_serve.add_argument("--data-dir", required=True, help="Data directory")
-    p_serve.add_argument("--providers", default=None, help="Optional providers.yaml path")
+    p_serve.add_argument("--providers", "--providers-file", dest="providers", default=None, help="Optional providers.yaml path")
     p_serve.add_argument("--audit-log", default=None, help="Path to JSONL audit log")
     p_serve.add_argument("--lock-file", default=None, help="Path to single-instance flock file")
     p_serve.add_argument("--shutdown-timeout", type=float, default=None, help="Graceful drain timeout (s)")

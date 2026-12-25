@@ -212,6 +212,12 @@ def load_stickers(data_dir: Path) -> list[Sticker]:
         if not description:
             raise ConfigError(f"Sticker '{sid}' must have a non-empty description")
         image_key = str(entry.get("image_key", "") or "").strip()
+        file_key = str(entry.get("file_key", "") or "").strip()
+        raw_msg_type = str(entry.get("msg_type", "auto") or "auto").strip().lower()
+        if raw_msg_type not in ("auto", "image", "sticker"):
+            raise ConfigError(
+                f"Sticker '{sid}' has invalid msg_type '{raw_msg_type}': expected 'auto', 'image', or 'sticker'"
+            )
         local_path = entry.get("local_path")
         stickers.append(
             Sticker(
@@ -219,6 +225,8 @@ def load_stickers(data_dir: Path) -> list[Sticker]:
                 image_key=image_key,
                 description=description,
                 local_path=str(local_path).strip() if local_path else None,
+                file_key=file_key,
+                msg_type=raw_msg_type,  # type: ignore[arg-type]
             )
         )
     return stickers

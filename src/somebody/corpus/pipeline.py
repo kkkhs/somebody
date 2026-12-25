@@ -112,6 +112,7 @@ def build_corpus(
     author_ids: list[str] | None = None,
     sources_file: Path | None = None,
     replace_history: bool = False,
+    text_field: str | None = None,
 ) -> BuildResult:
     """Execute the full 5-step corpus build pipeline.
 
@@ -137,6 +138,7 @@ def build_corpus(
             fmt=fmt,
             author_ids=effective_authors or None,
             chat_ids=effective_chats or None,
+            text_field=text_field,
         )
 
     # Merge history + newly imported, deduplicating by message_id when present

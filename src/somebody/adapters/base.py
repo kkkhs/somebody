@@ -59,8 +59,10 @@ class IMAdapter(ABC):
         sticker = self._stickers_by_id.get(sid)
         if sticker is None:
             raise ProvenanceViolationError(f"Sticker '{sticker_id}' is not in verified stickers.yaml whitelist")
-        if require_image_key and not (sticker.image_key or "").strip():
-            raise ProvenanceViolationError(f"Sticker '{sticker.id}' has empty image_key and cannot be sent live")
+        if require_image_key and not sticker.has_live_key:
+            raise ProvenanceViolationError(
+                f"Sticker '{sticker.id}' has empty image_key/file_key and cannot be sent live"
+            )
         return sticker
 
     @abstractmethod

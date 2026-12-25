@@ -103,7 +103,22 @@ def _import_txt(path: Path) -> list[RawUtterance]:
     return records
 
 
-def _import_jsonl(path: Path) -> list[RawUtterance]:
+_DEFAULT_TEXT_FIELDS = ("text", "reply", "content", "message")
+_DEFAULT_SQLITE_TEXT_FIELDS = ("text", "reply", "content", "body", "message")
+
+
+def _extract_mapping_text(mapping: dict[str, Any], text_field: str | None = None) -> str:
+    if text_field:
+        val = mapping.get(text_field)
+        return val if isinstance(val, str) else ""
+    for field_name in _DEFAULT_TEXT_FIELDS:
+        val = mapping.get(field_name)
+        if isinstance(val, str) and val:
+            return val
+    return ""
+
+
+def _import_jsonl(path: Path, text_field: str | None = None) -> list[RawUtterance]:
     records: list[RawUtterance] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
@@ -112,13 +127,13 @@ def _import_jsonl(path: Path) -> list[RawUtterance]:
         obj = json.loads(stripped)
         if not isinstance(obj, dict):
             continue
-        text = obj.get("text") or obj.get("content") or obj.get("message") or ""
-        if not isinstance(text, str):
+        text = _extract_mapping_text(obj, text_field=text_field)
+        if not text:
             continue
         author_id = obj.get("author_id") or obj.get("sender_id") or obj.get("user_id")
         chat_id = obj.get("chat_id")
         message_id = obj.get("message_id") or obj.get("id")
-        timestamp = obj.get("timestamp") or obj.get("create_time")
+        timestamp = obj.get("timestamp") or obj.get("create_time") or obj.get("created_at") or obj.get("at")
         weight = int(obj.get("count", obj.get("weight", 1)) or 1)
         records.append(
             RawUtterance(
@@ -133,18 +148,18 @@ def _import_jsonl(path: Path) -> list[RawUtterance]:
     return records
 
 
-def _import_csv(path: Path) -> list[RawUtterance]:
+def _import_csv(path: Path, text_field: str | None = None) -> list[RawUtterance]:
     records: list[RawUtterance] = []
     with path.open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
-            text = row.get("text") or row.get("content") or row.get("message") or ""
+            text = _extract_mapping_text(row, text_field=text_field)
             if not text:
                 continue
             author_id = row.get("author_id") or row.get("sender_id") or row.get("user_id")
             chat_id = row.get("chat_id")
             message_id = row.get("message_id") or row.get("id")
-            timestamp = row.get("timestamp") or row.get("create_time")
+            timestamp = row.get("timestamp") or row.get("create_time") or row.get("created_at") or row.get("at")
             records.append(
                 RawUtterance(
                     text=text,
@@ -157,7 +172,7 @@ def _import_csv(path: Path) -> list[RawUtterance]:
     return records
 
 
-def _import_sqlite(path: Path) -> list[RawUtterance]:
+def _import_sqlite(path: Path, text_field: str | None = None) -> list[RawUtterance]:
     uri = f"file:{path.resolve()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     conn.row_factory = sqlite3.Row
@@ -179,9 +194,14 @@ def _import_sqlite(path: Path) -> list[RawUtterance]:
             row[1]
             for row in conn.execute(f"PRAGMA table_info({table})").fetchall()  # noqa: S608
         }
-        text_col = next((c for c in ("text", "content", "body", "message") if c in cols), None)
-        if text_col is None:
-            raise ValueError(f"Table '{table}' in {path} lacks a text/content column")
+        if text_field:
+            text_col = text_field if text_field in cols else None
+            if text_col is None:
+                raise ValueError(f"Table '{table}' in {path} lacks specified text field '{text_field}'")
+        else:
+            text_col = next((c for c in _DEFAULT_SQLITE_TEXT_FIELDS if c in cols), None)
+            if text_col is None:
+                raise ValueError(f"Table '{table}' in {path} lacks a text/reply/content column")
         author_col = next((c for c in ("author_id", "sender_id", "user_id") if c in cols), None)
         chat_col = "chat_id" if "chat_id" in cols else None
         msg_col = next((c for c in ("message_id", "id") if c in cols), None)
@@ -266,6 +286,7 @@ def import_raw_utterances(
     fmt: str = "auto",
     author_ids: list[str] | None = None,
     chat_ids: list[str] | None = None,
+    text_field: str | None = None,
 ) -> list[RawUtterance]:
     """Import raw utterances from supported formats, filtering strictly by author_ids when given."""
     if fmt not in SUPPORTED_FORMATS:
@@ -275,11 +296,11 @@ def import_raw_utterances(
     if resolved_fmt == "txt":
         records = _import_txt(input_path)
     elif resolved_fmt == "jsonl":
-        records = _import_jsonl(input_path)
+        records = _import_jsonl(input_path, text_field=text_field)
     elif resolved_fmt == "csv":
-        records = _import_csv(input_path)
+        records = _import_csv(input_path, text_field=text_field)
     elif resolved_fmt == "sqlite":
-        records = _import_sqlite(input_path)
+        records = _import_sqlite(input_path, text_field=text_field)
     elif resolved_fmt == "feishu-json":
         records = _import_feishu_json(input_path)
     else:

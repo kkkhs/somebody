@@ -90,6 +90,19 @@ def _detect_mime(raw: bytes) -> str:
     return "image/png"
 
 
+def _resolve_feishu_domain(domain: str) -> str:
+    raw = (domain or "").strip()
+    if raw.startswith("http://") or raw.startswith("https://"):
+        return raw.rstrip("/")
+    if raw.lower() == "lark":
+        return lark.LARK_DOMAIN
+    return lark.FEISHU_DOMAIN
+
+
+def _noop_event(_data: Any) -> None:
+    return None
+
+
 class FeishuAdapter(IMAdapter):
     """Feishu/Lark WebSocket adapter isolating the receiver thread from the async worker loop."""
 
@@ -109,9 +122,7 @@ class FeishuAdapter(IMAdapter):
         self.app_secret = app_secret
         self.bot_open_id = bot_open_id
         self.bot_name = bot_name
-        self._domain_url = (
-            lark.LARK_DOMAIN if domain.lower() == "lark" else lark.FEISHU_DOMAIN
-        )
+        self._domain_url = _resolve_feishu_domain(domain)
         self._api_client = (
             lark.Client.builder()
             .app_id(app_id)
@@ -143,10 +154,11 @@ class FeishuAdapter(IMAdapter):
         loop.call_soon_threadsafe(_schedule)
 
     def _is_mention_of_bot(self, mentions: list[dict[str, Any]]) -> bool:
+        bot_name_lower = self.bot_name.strip().lower()
         for m in mentions:
             if self.bot_open_id and m.get("open_id") == self.bot_open_id:
                 return True
-            if self.bot_name and m.get("name") == self.bot_name:
+            if bot_name_lower and str(m.get("name") or "").strip().lower() == bot_name_lower:
                 return True
             # Feishu app mentions often carry tenant_key or empty open_id when only bot is mentioned
             if m.get("id_type") == "app_id" and m.get("id") == self.app_id:
@@ -236,6 +248,12 @@ class FeishuAdapter(IMAdapter):
             lark.EventDispatcherHandler.builder("", "")
             .register_p2_im_message_receive_v1(self._handle_ws_message_event)
             .register_p2_im_message_reaction_created_v1(self._handle_ws_reaction_event)
+            .register_p2_im_message_reaction_deleted_v1(_noop_event)
+            .register_p2_im_message_recalled_v1(_noop_event)
+            .register_p2_im_message_message_read_v1(_noop_event)
+            .register_p2_im_chat_member_bot_added_v1(_noop_event)
+            .register_p2_im_chat_member_bot_deleted_v1(_noop_event)
+            .register_p2_customized_event("im.message.updated_v1", _noop_event)
             .build()
         )
         ws_client = lark.ws.Client(
@@ -243,7 +261,7 @@ class FeishuAdapter(IMAdapter):
             app_secret=self.app_secret,
             event_handler=event_handler,
             domain=self._domain_url,
-            log_level=lark.LogLevel.WARNING,
+            log_level=lark.LogLevel.INFO,
             auto_reconnect=True,
         )
         try:
@@ -352,13 +370,18 @@ class FeishuAdapter(IMAdapter):
         reply_to_message_id: str | None = None,
         reply_in_thread: bool = False,
     ) -> str:
-        # Final pre-send sticker whitelist + non-empty image_key check
+        # Final pre-send sticker whitelist + non-empty image_key/file_key check
         sticker = self.assert_sticker_send_allowed(sticker_id, require_image_key=True)
-        payload = json.dumps({"image_key": sticker.image_key}, ensure_ascii=False)
+        msg_type = sticker.resolved_msg_type
+        key = sticker.resolved_key
+        if msg_type == "sticker":
+            payload = json.dumps({"file_key": key}, ensure_ascii=False)
+        else:
+            payload = json.dumps({"image_key": key}, ensure_ascii=False)
         return await asyncio.to_thread(
             self._send_message_sync,
             chat_id,
-            "image",
+            msg_type,
             payload,
             reply_to_message_id,
             reply_in_thread,

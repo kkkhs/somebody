@@ -192,3 +192,39 @@ def test_corpus_lock_fail_closed_on_any_tampering(sample_data_dir: Path) -> None
 
     # Restored passes again
     assert len(verify_corpus_lock(sample_data_dir)) == 8
+
+
+def test_jsonl_reply_field_and_explicit_text_field(tmp_path: Path) -> None:
+    # 1. Auto-detect "reply" and "at" keys in JSONL exports
+    data_dir = tmp_path / "reply_corpus"
+    jsonl_path = tmp_path / "casual.jsonl"
+    rows = [
+        {"id": "rec-1", "at": "2026-01-01T10:00:00+08:00", "context": "上文", "reply": "先喝口冰美式冷静一下"},
+        {"id": "rec-2", "at": "2026-01-01T10:01:00+08:00", "context": "上文", "reply": "我本地明明是好的"},
+        {"id": "rec-3", "at": "2026-01-01T10:02:00+08:00", "context": "上文", "reply": "先喝口冰美式冷静一下"},
+    ]
+    jsonl_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+
+    res = build_corpus(data_dir=data_dir, input_path=jsonl_path, fmt="jsonl")
+    assert res.unique_count == 2
+    assert res.verified.text_set == {"先喝口冰美式冷静一下", "我本地明明是好的"}
+    assert res.verified.by_text["先喝口冰美式冷静一下"].count == 2
+
+    # 2. Explicit text_field overrides default field priority
+    custom_dir = tmp_path / "custom_field_corpus"
+    custom_path = tmp_path / "custom.jsonl"
+    custom_rows = [
+        {"id": "k1", "text": "忽略这个字段", "utterance_body": "只导入指定字段"},
+        {"id": "k2", "utterance_body": "第二句指定字段"},
+    ]
+    custom_path.write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in custom_rows) + "\n",
+        encoding="utf-8",
+    )
+    res_custom = build_corpus(
+        data_dir=custom_dir,
+        input_path=custom_path,
+        fmt="jsonl",
+        text_field="utterance_body",
+    )
+    assert res_custom.verified.text_set == {"只导入指定字段", "第二句指定字段"}

@@ -253,3 +253,57 @@ async def test_feishu_adapter_dual_thread_isolation_instant_dispatch() -> None:
     assert received[0].is_mention_bot is True
     assert received[0].text == "@_user_1 测试双线程"
     _ = AuditLogger
+
+
+@pytest.mark.asyncio
+async def test_feishu_adapter_send_sticker_supports_image_and_sticker_file_key(sample_data_dir: Path) -> None:
+    import json
+
+    from somebody.models import Sticker
+
+    corpus = verify_corpus_lock(sample_data_dir)
+    stickers = [
+        Sticker(id="E1", image_key="img_v3_demo_001", description="上传图片表情"),
+        Sticker(id="E2", file_key="v3_demo_sticker_file_001", description="飞书原生表情file_key"),
+        Sticker(id="E3", image_key="v2_demo_auto_sticker_002", description="非img前缀自动判定sticker"),
+        Sticker(id="E4", image_key="img_forced_sticker", msg_type="sticker", description="显式指定sticker"),
+        Sticker(id="E5", image_key="", file_key="", description="空key应被拒绝"),
+    ]
+    adapter = FeishuAdapter(
+        app_id="cli_placeholder_test",
+        app_secret="secret_placeholder_test",
+        domain="https://open.feishu.cn/",
+        bot_open_id="ou_bot_placeholder",
+        bot_name="阿码",
+    )
+    assert adapter._domain_url == "https://open.feishu.cn"
+    adapter.bind_provenance(corpus, stickers)
+
+    sent_calls: list[tuple[str, str, dict[str, str]]] = []
+
+    def _fake_send(
+        chat_id: str,
+        msg_type: str,
+        content_json: str,
+        reply_to_message_id: str | None,
+        reply_in_thread: bool,
+    ) -> str:
+        _ = (reply_to_message_id, reply_in_thread)
+        sent_calls.append((chat_id, msg_type, json.loads(content_json)))
+        return f"out-{len(sent_calls)}"
+
+    adapter._send_message_sync = _fake_send  # type: ignore[method-assign]
+
+    await adapter.send_sticker("c1", "E1")
+    await adapter.send_sticker("c1", "E2")
+    await adapter.send_sticker("c1", "E3")
+    await adapter.send_sticker("c1", "E4")
+    with pytest.raises(ProvenanceViolationError):
+        await adapter.send_sticker("c1", "E5")
+
+    assert sent_calls == [
+        ("c1", "image", {"image_key": "img_v3_demo_001"}),
+        ("c1", "sticker", {"file_key": "v3_demo_sticker_file_001"}),
+        ("c1", "sticker", {"file_key": "v2_demo_auto_sticker_002"}),
+        ("c1", "sticker", {"file_key": "img_forced_sticker"}),
+    ]

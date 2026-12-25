@@ -196,3 +196,75 @@ async def test_six_tier_fallback_chain_to_local_lexical_and_random_floor(sample_
     assert corpus.contains_text(trace2.selected_items[0].text)
     assert p2.calls == 1  # skipped due to quota cooldown!
     assert any("skipped_cooldown" in ev for ev in trace2.fallback_events)
+
+
+@pytest.mark.asyncio
+async def test_gemini_vertex_cli_flags_system_vision_and_e2big_fallback(
+    demo_persona: PersonaConfig,
+    sample_data_dir: Path,
+    tmp_path: Path,
+) -> None:
+    import json
+
+    from somebody.models import ImageAttachment
+    from somebody.prompt.builder import BuiltPrompt
+    from somebody.providers.gemini import GeminiProvider, _MAX_CLI_SYSTEM_ARG_BYTES
+
+    corpus = verify_corpus_lock(sample_data_dir)
+    prompt = PromptBuilder(demo_persona, corpus).build("对方：今天中午吃啥")
+
+    # Mock vertex-gemini CLI script that records argv, stdin, and verifies attached image files exist
+    mock_cli = tmp_path / "mock_vertex_cli.py"
+    capture_file = tmp_path / "capture.json"
+    mock_cli.write_text(
+        "import json, os, sys\n"
+        "argv = sys.argv[1:]\n"
+        "stdin_data = sys.stdin.read()\n"
+        "img_paths = [argv[i+1] for i, a in enumerate(argv) if a == '-i' and i+1 < len(argv)]\n"
+        "img_sizes = [os.path.getsize(p) for p in img_paths if os.path.isfile(p)]\n"
+        f"with open({str(capture_file)!r}, 'w', encoding='utf-8') as f:\n"
+        "    json.dump({'argv': argv, 'stdin': stdin_data, 'img_paths': img_paths, 'img_sizes': img_sizes}, f, ensure_ascii=False)\n"
+        "print('回复1：\\n1: 先喝口冰美式冷静一下')\n",
+        encoding="utf-8",
+    )
+
+    spec = ProviderSpec(
+        name="vertex-test",
+        type="gemini",
+        mode="vertex_cli",
+        model="gemini-4-neon",
+        command=[sys.executable, str(mock_cli)],
+        timeout_seconds=15.0,
+        max_tokens=2048,
+        supports_vision=True,
+        extra_body={"thinking": "low"},
+    )
+    provider = GeminiProvider(spec)
+    img = ImageAttachment(image_key="img_1", data=b"\x89PNG\r\n\x1a\n1234", mime_type="image/png")
+    resp = await provider.generate(ProviderRequest(prompt=prompt, images=[img]))
+    assert "回复1：" in resp.text
+
+    cap = json.loads(capture_file.read_text(encoding="utf-8"))
+    argv = cap["argv"]
+    assert "--model" in argv and argv[argv.index("--model") + 1] == "gemini-4-neon"
+    assert "--thinking" in argv and argv[argv.index("--thinking") + 1] == "low"
+    assert "--max-tokens" in argv and argv[argv.index("--max-tokens") + 1] == "2048"
+    assert "--timeout" in argv and argv[argv.index("--timeout") + 1] == "15"
+    assert "-s" in argv and argv[argv.index("-s") + 1] == prompt.static_prefix
+    assert cap["stdin"] == prompt.dynamic_suffix
+    assert cap["img_sizes"] == [12]
+    # Temporary image file must be cleaned up after subprocess completes
+    assert all(not Path(p).exists() for p in cap["img_paths"])
+
+    # Oversized static_prefix (> 96 KiB) must automatically fall back to stdin full_text without -s
+    huge_static = "测" * (_MAX_CLI_SYSTEM_ARG_BYTES // 2)
+    huge_prompt = BuiltPrompt(
+        static_prefix=huge_static,
+        dynamic_suffix="动态上下文",
+        static_token_estimate=50000,
+        dynamic_token_estimate=10,
+    )
+    await provider.generate(ProviderRequest(prompt=huge_prompt))
+    cap2 = json.loads(capture_file.read_text(encoding="utf-8"))
+    assert "-s" not in cap2["argv"]
+    assert huge_static in cap2["stdin"] and "动态上下文" in cap2["stdin"]

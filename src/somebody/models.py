@@ -29,12 +29,42 @@ class RawUtterance:
 
 @dataclass(frozen=True, slots=True)
 class Sticker:
-    """A whitelisted sticker entry from stickers.yaml."""
+    """A whitelisted sticker entry from stickers.yaml.
+
+    Supports both uploaded Feishu images (`msg_type="image"`, `image_key="img_..."`)
+    and native/custom Feishu stickers (`msg_type="sticker"`, `file_key="..."`).
+    When `msg_type="auto"`, keys starting with `"img_"` are sent as images and all
+    other keys (or explicit `file_key` entries) are sent as stickers.
+    """
 
     id: str
-    image_key: str
-    description: str
+    image_key: str = ""
+    description: str = ""
     local_path: str | None = None
+    file_key: str = ""
+    msg_type: Literal["auto", "image", "sticker"] = "auto"
+
+    @property
+    def resolved_msg_type(self) -> Literal["image", "sticker"]:
+        if self.msg_type in ("image", "sticker"):
+            return self.msg_type
+        fk = (self.file_key or "").strip()
+        ik = (self.image_key or "").strip()
+        if fk and not ik:
+            return "sticker"
+        if ik:
+            return "image" if ik.startswith("img_") else "sticker"
+        return "image"
+
+    @property
+    def resolved_key(self) -> str:
+        if self.resolved_msg_type == "sticker":
+            return (self.file_key or self.image_key or "").strip()
+        return (self.image_key or self.file_key or "").strip()
+
+    @property
+    def has_live_key(self) -> bool:
+        return bool(self.resolved_key)
 
 
 @dataclass(slots=True)

@@ -128,7 +128,9 @@ def label_stickers(
         "stickers": [
             {
                 "id": s.id,
-                "image_key": s.image_key,
+                **({"image_key": s.image_key} if (s.image_key or not s.file_key) else {}),
+                **({"file_key": s.file_key} if s.file_key else {}),
+                **({"msg_type": s.msg_type} if s.msg_type != "auto" else {}),
                 "description": s.description,
                 **({"local_path": s.local_path} if s.local_path else {}),
             }
