@@ -1,0 +1,20 @@
+[Unit]
+Description=somebody Pick-Only Group-Chat Clone Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/somebody
+EnvironmentFile=/opt/somebody/.env
+ExecStart=/usr/local/bin/uv run somebody serve --data-dir /opt/somebody/data --providers /opt/somebody/providers.yaml
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+# Exceeds default 570s graceful in-flight drain timeout
+TimeoutStopSec=600
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

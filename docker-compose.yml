@@ -1,0 +1,22 @@
+services:
+  somebody:
+    build: .
+    container_name: somebody-bot
+    restart: unless-stopped
+    stop_grace_period: 10m
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data:ro
+      - ./providers.yaml:/app/providers.yaml:ro
+      - ./runtime:/app/runtime
+    command:
+      - serve
+      - --data-dir
+      - /app/data
+      - --providers
+      - /app/providers.yaml
+      - --audit-log
+      - /app/runtime/audit.jsonl
+      - --lock-file
+      - /app/runtime/somebody.lock

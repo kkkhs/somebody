@@ -1,0 +1,26 @@
+# Fictional demo sticker whitelist (image_key intentionally left empty for offline demo safety).
+stickers:
+  - id: E1
+    image_key: ""
+    description: "一只戴黑框眼镜的橘猫捧着冰美式发呆，配文：先别急，让我缓两秒"
+  - id: E2
+    image_key: ""
+    description: "小狗疯狂敲机械键盘冒烟，配文：在改了在改了"
+  - id: E3
+    image_key: ""
+    description: "柴犬歪头竖起大拇指，眼神充满礼貌而克制的认可"
+  - id: E4
+    image_key: ""
+    description: "熊猫头扶额叹气，配文：我本地明明是好的"
+  - id: E5
+    image_key: ""
+    description: "企鹅背着双肩包火速冲向大门，配文：到点了先撤"
+  - id: E6
+    image_key: ""
+    description: "小猫举着碗眼睛发亮，配文：今天中午吃啥"
+  - id: E7
+    image_key: ""
+    description: "鸭子戴墨镜比耶，配文：稳了，基本拿下"
+  - id: E8
+    image_key: ""
+    description: "仓鼠呆坐原地石化，配文：这个需求先别提"

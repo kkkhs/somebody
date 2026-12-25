@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-25T09:23:13.402720+00:00",
+  "record_count": 80,
+  "author_ids": [
+    "demo-author-01"
+  ],
+  "chat_ids": [
+    "demo-chat-01"
+  ],
+  "clean_rules_version": "1.0.0",
+  "corpus_sha256": "f341852965b90d2a77feca40596f4387b4217dbf3a18646e7a9e3f844c5e42fa"
+}

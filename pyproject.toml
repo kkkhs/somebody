@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "somebody"
+version = "0.1.0"
+description = "Pick-Only, Never Write — open-source group-chat clone bot framework for Feishu/Lark and extensible IM adapters."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+    { name = "somebody contributors" }
+]
+keywords = ["feishu", "lark", "chatbot", "persona", "pick-only", "corpus", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Communications :: Chat",
+]
+dependencies = [
+    "httpx>=0.27.0",
+    "lark-oapi>=1.4.0",
+    "PyYAML>=6.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[project.scripts]
+somebody = "somebody.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/somebody"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"

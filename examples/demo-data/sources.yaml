@@ -1,0 +1,11 @@
+# Fictional demo collection & exclusion rules.
+author_ids:
+  - "demo-author-01"
+chat_ids:
+  - "demo-chat-01"
+exclude_message_ids: []
+blocked_words:
+  - "内部机密占位词"
+blocked_regexes: []
+min_length: 2
+max_length: 120
