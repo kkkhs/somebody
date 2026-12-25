@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run unit and integration tests
+        run: uv run pytest
+
+      - name: Validate demo data and example provider config
+        run: |
+          uv run somebody check --data-dir examples/demo-data
+          uv run somebody check --data-dir examples/demo-data --providers providers.example.yaml
+
+      - name: Run repository privacy & secret scan
+        run: uv run python scripts/privacy_check.py

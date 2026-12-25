@@ -1,57 +1,125 @@
-# Multi-tier fallback provider chain (executed strictly in order).
-# After all configured model providers fail or time out:
-#   Tier N+1 (default Tier 5): Local lexical overlap matcher (CJK unigram/bigram + tokens)
-#   Tier N+2 (default Tier 6): Random unblocked corpus utterance guarantee
+# ==============================================================================
+# somebody — Multi-Tier Model Provider & Fallback Chain Configuration
+# ==============================================================================
+# Copy this file to `providers.yaml`, flip `enabled: true` on the tier(s) you
+# want, and set the matching API keys in `.env` (expanded via ${VAR} syntax).
+#
+# Providers execute strictly in order. On timeout, HTTP error, quota limit
+# (tracked per `quota_bucket` with auto-probing cooldown capped at 30 min),
+# tool-call violation, or zero valid double-checked candidates, somebody falls
+# through to the next enabled provider, then to two model-free guarantees:
+#   - Tier N+1 (default Tier 5): Local CJK unigram/bigram lexical overlap match
+#   - Tier N+2 (default Tier 6): Random unblocked verbatim corpus utterance
+# ==============================================================================
 
 providers:
-  # Tier 1: Primary multimodal model via OpenAI-compatible API
-  - name: primary-openai
-    type: openai_compat
-    enabled: true
-    base_url: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
-    api_key: "${OPENAI_API_KEY}"
-    model: "gpt-4.1"
-    timeout_seconds: 35
-    supports_vision: true
-    temperature: 0.7
-    max_tokens: 512
-    extra_body: {}
-
-  # Tier 2: Gemini REST API (or set mode: vertex_cli with cli_command: ["vertex-gemini"])
-  - name: backup-gemini
+  # ----------------------------------------------------------------------------
+  # Option 1 (Recommended Overall): Gemini Pro / Flash
+  #   - 1M+ context window + native multimodal vision + strong meme/subtext pick
+  #   - Mode A (`mode: api`): Google Gemini REST API (requires GEMINI_API_KEY)
+  #   - Mode B (`mode: vertex_cli`): Local `vertex-gemini` CLI wrapper (see below)
+  # ----------------------------------------------------------------------------
+  - name: gemini-api
     type: gemini
-    enabled: false
+    enabled: true
     mode: api
     api_key: "${GEMINI_API_KEY}"
-    model: "gemini-2.5-pro"
+    # base_url: "https://generativelanguage.googleapis.com/v1beta"
+    model: "gemini-2.5-pro"              # Or "gemini-2.5-flash" for lower latency/cost
+    quota_bucket: "gemini-api"
     timeout_seconds: 35
+    max_cooldown_seconds: 1800
     supports_vision: true
     temperature: 0.7
-    max_tokens: 512
+    max_tokens: 1024
+    extra_body: {}
 
-  # Tier 3: Anthropic Messages API (benefits from static prefix caching)
-  - name: backup-anthropic
+  # Optional Gemini Vertex CLI alternative (supports -s system prompt & -i images;
+  # automatically falls back to stdin when static prefix exceeds 96 KiB):
+  - name: gemini-vertex-cli
+    type: gemini
+    enabled: false
+    mode: vertex_cli
+    command: ["vertex-gemini", "text"]
+    model: "gemini-2.5-pro"
+    quota_bucket: "gemini-vertex-cli"
+    timeout_seconds: 45
+    max_cooldown_seconds: 1800
+    supports_vision: true
+    max_tokens: 1024
+    extra_body:
+      thinking: "low"                    # Optional: passed as `--thinking low`
+      pass_system_flag: true             # Sends static corpus via `-s` when <= 96 KiB
+
+  # ----------------------------------------------------------------------------
+  # Option 2 (Prompt Caching / Nuanced Tone): Claude Sonnet via Anthropic API
+  #   - `enable_prompt_cache: true` marks the static corpus prefix as ephemeral
+  #     cacheable, saving up to ~90% input token cost on repeated group replies
+  #   - Native vision support for images in chat messages & reply chains
+  # ----------------------------------------------------------------------------
+  - name: claude-cached
     type: anthropic
     enabled: false
     api_key: "${ANTHROPIC_API_KEY}"
+    # base_url: "https://api.anthropic.com"
     model: "claude-sonnet-4-20250514"
+    quota_bucket: "anthropic-api"
     timeout_seconds: 35
+    max_cooldown_seconds: 1800
     supports_vision: true
-    temperature: 0.7
-    max_tokens: 512
     enable_prompt_cache: true
+    temperature: 0.7
+    max_tokens: 1024
+    extra_body: {}
 
-  # Tier 4: Sandboxed CLI Agent fallback (isolated empty tempdir, no tools, quota breaker)
-  - name: backup-cli-agent
+  # ----------------------------------------------------------------------------
+  # Option 3 (Low-Cost Chinese Wit / Any OpenAI-Compatible Endpoint):
+  #   - DeepSeek-V3 (`deepseek-chat`) or DeepSeek-R1 (`deepseek-reasoner`):
+  #     great Chinese group-chat humor at very low cost (text-only; images degrade
+  #     cleanly to placeholder labels).
+  #   - Also works with OpenAI (`gpt-4.1`, set `supports_vision: true`),
+  #     OpenRouter, or local vLLM / Ollama by changing `base_url` and `model`.
+  # ----------------------------------------------------------------------------
+  - name: deepseek-compat
+    type: openai_compat
+    enabled: false
+    base_url: "${DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}"
+    api_key: "${DEEPSEEK_API_KEY}"
+    model: "deepseek-chat"               # Switch to OPENAI_BASE_URL / OPENAI_API_KEY / "gpt-4.1" for OpenAI
+    quota_bucket: "deepseek-api"
+    timeout_seconds: 35
+    max_cooldown_seconds: 1800
+    supports_vision: false               # Set true when using a vision-capable OpenAI-compat model (e.g. gpt-4.1)
+    temperature: 0.7
+    max_tokens: 1024
+    extra_body: {}
+
+  # ----------------------------------------------------------------------------
+  # Option 4 (Zero Extra API Bill): Sandboxed Local Subscription CLI Agent
+  #   - Calls an already logged-in coding agent CLI (e.g. `claude -p`)
+  #   - Trade-offs: slower (typically 30-60s) and shares your coding subscription
+  #     quota; best used as a low-volume primary or backup tier.
+  #   - Built-in 4-layer sandbox:
+  #       1. Fresh empty temp working directory per call (cleaned up on exit)
+  #       2. Fixed leading text prefix so `/` chat messages never run slash cmds
+  #       3. Streaming kill-switch on any tool-call or permission prompt output
+  #       4. Per-bucket quota circuit breaker (max 30 min cooldown + auto-probe)
+  # ----------------------------------------------------------------------------
+  - name: local-cli-subscription
     type: cli_agent
     enabled: false
     command: ["claude", "-p", "--output-format", "text"]
-    quota_bucket: "cli-default"
-    timeout_seconds: 45
+    quota_bucket: "cli-subscription"
+    timeout_seconds: 60
     max_cooldown_seconds: 1800
     supports_vision: false
 
+# ------------------------------------------------------------------------------
+# Built-in Model-Free Floor (Always Available Offline)
+# ------------------------------------------------------------------------------
 fallback:
+  # Tier N+1 (default Tier 5): Local CJK unigram/bigram lexical overlap matcher
   enable_local_lexical: true
   local_min_score: 0.08
+  # Tier N+2 (default Tier 6): Random unblocked utterance from the locked corpus
   enable_random_floor: true
