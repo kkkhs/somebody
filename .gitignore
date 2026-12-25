@@ -23,6 +23,7 @@ venv/
 *.pem
 *.log
 *.lock
+!uv.lock
 *.pid
 /runtime/
 /data/
