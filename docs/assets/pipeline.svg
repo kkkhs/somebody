@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="somebody message processing pipeline diagram">
+  <defs>
+    <style>
+      text {
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      }
+    </style>
+    <marker id="pipe-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B" />
+    </marker>
+    <marker id="pipe-arrow-dashed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94A3B8" />
+    </marker>
+  </defs>
+
+  <!-- Canvas Backdrop (GitHub Light & Dark Mode Safe) -->
+  <rect x="1" y="1" width="958" height="298" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Header -->
+  <text x="32" y="36" font-size="16" font-weight="700" fill="#0F172A">Message Processing Pipeline</text>
+  <text x="32" y="54" font-size="11.5" fill="#64748B">Five-stage path from incoming event to verified outbound delivery</text>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 1: INGEST & TRIGGER                                             -->
+  <!-- ===================================================================== -->
+  <rect x="32" y="78" width="160" height="146" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.5" />
+  <rect x="46" y="92" width="30" height="20" rx="10" fill="#0284C7" />
+  <text x="61" y="106" font-size="10.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">01</text>
+  <text x="46" y="132" font-size="13" font-weight="700" fill="#0F172A">Ingest &amp; Trigger</text>
+  <line x1="46" y1="143" x2="178" y2="143" stroke="#BAE6FD" stroke-width="1" />
+  <text x="46" y="164" font-size="11.5" fill="#475569">Allowlist check</text>
+  <text x="46" y="184" font-size="11.5" fill="#475569">Mention / DM</text>
+  <text x="46" y="204" font-size="11.5" fill="#475569">Echo / Reaction</text>
+
+  <line x1="192" y1="151" x2="213" y2="151" stroke="#64748B" stroke-width="1.8" marker-end="url(#pipe-arrow)" />
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 2: CONTEXT BUILD                                                -->
+  <!-- ===================================================================== -->
+  <rect x="216" y="78" width="160" height="146" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.5" />
+  <rect x="230" y="92" width="30" height="20" rx="10" fill="#0284C7" />
+  <text x="245" y="106" font-size="10.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">02</text>
+  <text x="230" y="132" font-size="13" font-weight="700" fill="#0F172A">Context Build</text>
+  <line x1="230" y1="143" x2="362" y2="143" stroke="#BAE6FD" stroke-width="1" />
+  <text x="230" y="164" font-size="11.5" fill="#475569">Reply chain</text>
+  <text x="230" y="184" font-size="11.5" fill="#475569">Speaker labels</text>
+  <text x="230" y="204" font-size="11.5" fill="#475569">Chat images</text>
+
+  <line x1="376" y1="151" x2="397" y2="151" stroke="#64748B" stroke-width="1.8" marker-end="url(#pipe-arrow)" />
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 3: MODEL SELECTION                                              -->
+  <!-- ===================================================================== -->
+  <rect x="400" y="78" width="160" height="146" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" />
+  <rect x="414" y="92" width="30" height="20" rx="10" fill="#D97706" />
+  <text x="429" y="106" font-size="10.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">03</text>
+  <text x="414" y="132" font-size="13" font-weight="700" fill="#0F172A">Model Selection</text>
+  <line x1="414" y1="143" x2="546" y2="143" stroke="#FDE68A" stroke-width="1" />
+  <text x="414" y="164" font-size="11.5" fill="#475569">Corpus prompt</text>
+  <text x="414" y="184" font-size="11.5" fill="#475569">Provider chain</text>
+  <text x="414" y="204" font-size="11.5" fill="#475569">Offline fallback</text>
+
+  <line x1="560" y1="151" x2="581" y2="151" stroke="#64748B" stroke-width="1.8" marker-end="url(#pipe-arrow)" />
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 4: VERIFY & DEDUP                                               -->
+  <!-- ===================================================================== -->
+  <rect x="584" y="78" width="160" height="146" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5" />
+  <rect x="598" y="92" width="30" height="20" rx="10" fill="#4F46E5" />
+  <text x="613" y="106" font-size="10.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">04</text>
+  <text x="598" y="132" font-size="13" font-weight="700" fill="#0F172A">Verify &amp; Dedup</text>
+  <line x1="598" y1="143" x2="730" y2="143" stroke="#C7D2FE" stroke-width="1" />
+  <text x="598" y="164" font-size="11.5" fill="#475569">ID &amp; text check</text>
+  <text x="598" y="184" font-size="11.5" fill="#475569">Per-chat dedup</text>
+  <text x="598" y="204" font-size="11.5" fill="#475569">Weighted sample</text>
+
+  <line x1="744" y1="151" x2="765" y2="151" stroke="#64748B" stroke-width="1.8" marker-end="url(#pipe-arrow)" />
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 5: GUARD & DELIVER                                              -->
+  <!-- ===================================================================== -->
+  <rect x="768" y="78" width="160" height="146" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+  <rect x="782" y="92" width="30" height="20" rx="10" fill="#059669" />
+  <text x="797" y="106" font-size="10.5" font-weight="700" text-anchor="middle" fill="#FFFFFF">05</text>
+  <text x="782" y="132" font-size="13" font-weight="700" fill="#0F172A">Guard &amp; Deliver</text>
+  <line x1="782" y1="143" x2="914" y2="143" stroke="#A7F3D0" stroke-width="1" />
+  <text x="782" y="164" font-size="11.5" fill="#475569">Provenance lock</text>
+  <text x="782" y="184" font-size="11.5" fill="#475569">Paced output</text>
+  <text x="782" y="204" font-size="11.5" fill="#475569">JSONL audit</text>
+
+  <!-- ===================================================================== -->
+  <!-- ECHO BYPASS TRACK                                                     -->
+  <!-- ===================================================================== -->
+  <path d="M 112 224 L 112 256 Q 112 264 120 264 L 840 264 Q 848 264 848 256 L 848 227" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#pipe-arrow-dashed)" />
+  <rect x="306" y="251" width="348" height="26" rx="13" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1" />
+  <text x="480" y="268" font-size="11" font-weight="500" text-anchor="middle" fill="#475569">Echo trigger · bypasses LLM · blocks &lt;at&gt; syntax</text>
+</svg>

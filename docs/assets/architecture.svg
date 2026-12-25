@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="somebody modular architecture diagram">
+  <defs>
+    <style>
+      text {
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+    </style>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B" />
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#4F46E5" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D97706" />
+    </marker>
+  </defs>
+
+  <!-- Canvas Backdrop (GitHub Light & Dark Mode Safe) -->
+  <rect x="1" y="1" width="958" height="518" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Header -->
+  <text x="32" y="36" font-size="16" font-weight="700" fill="#0F172A">Architecture Overview</text>
+  <text x="32" y="54" font-size="11.5" fill="#64748B">Layered runtime · Isolated data directory · Pluggable IM adapters &amp; model providers</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 1: IM LAYER                                                      -->
+  <!-- ===================================================================== -->
+  <rect x="32" y="70" width="896" height="88" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" />
+  <text x="48" y="90" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#0284C7">IM LAYER</text>
+
+  <!-- Feishu WebSocket Adapter -->
+  <rect x="48" y="100" width="420" height="46" rx="8" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.5" />
+  <circle cx="68" cy="123" r="4.5" fill="#0284C7" />
+  <text x="82" y="120" font-size="13" font-weight="600" fill="#0F172A">Feishu WebSocket Adapter</text>
+  <text x="82" y="136" font-size="11" fill="#475569">Long connection · Dual-thread ACK &amp; async worker</text>
+
+  <!-- IMAdapter Interface -->
+  <rect x="492" y="100" width="420" height="46" rx="8" fill="#FFFFFF" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5 3" />
+  <circle cx="512" cy="123" r="4.5" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8" />
+  <text x="526" y="120" font-size="13" font-weight="600" fill="#0F172A">IMAdapter Interface</text>
+  <text x="526" y="136" font-size="11" fill="#475569">Extensible base · Final pre-send provenance guard</text>
+
+  <!-- Connectors: IM Layer <-> Core Engine -->
+  <line x1="180" y1="158" x2="180" y2="188" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <text x="192" y="178" font-size="10.5" font-weight="500" fill="#64748B">Incoming events</text>
+
+  <line x1="780" y1="190" x2="780" y2="160" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <text x="768" y="178" font-size="10.5" font-weight="500" text-anchor="end" fill="#64748B">Verified replies</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 2: CORE ENGINE                                                   -->
+  <!-- ===================================================================== -->
+  <rect x="32" y="190" width="896" height="178" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" />
+  <text x="48" y="210" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#4F46E5">CORE ENGINE</text>
+
+  <!-- Card 1: Triggers & Context -->
+  <rect x="48" y="222" width="264" height="134" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.5" />
+  <text x="66" y="245" font-size="13.5" font-weight="700" fill="#0F172A">Triggers &amp; Context</text>
+
+  <rect x="64" y="257" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1" />
+  <text x="76" y="274" font-size="11.5" fill="#334155">Mention / DM · Allowlist Gate</text>
+
+  <rect x="64" y="289" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1" />
+  <text x="76" y="306" font-size="11.5" fill="#334155">Echo &amp; Reaction Watch</text>
+
+  <rect x="64" y="321" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1" />
+  <text x="76" y="338" font-size="11.5" fill="#334155">Reply Chain &amp; Images</text>
+
+  <!-- Arrow Card 1 -> Card 2 -->
+  <line x1="312" y1="289" x2="345" y2="289" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrow-indigo)" />
+
+  <!-- Card 2: Selection Engine -->
+  <rect x="348" y="222" width="264" height="134" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5" />
+  <text x="366" y="245" font-size="13.5" font-weight="700" fill="#0F172A">Selection Engine</text>
+
+  <rect x="364" y="257" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1" />
+  <text x="376" y="274" font-size="11.5" fill="#334155">Prompt Builder</text>
+
+  <rect x="364" y="289" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1" />
+  <text x="376" y="306" font-size="11.5" fill="#334155">Provider Chain &amp; Fallback</text>
+
+  <rect x="364" y="321" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1" />
+  <text x="376" y="338" font-size="11.5" fill="#334155">Verification &amp; Dedup</text>
+
+  <!-- Arrow Card 2 -> Card 3 -->
+  <line x1="612" y1="289" x2="645" y2="289" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrow-indigo)" />
+
+  <!-- Card 3: Delivery & Runtime -->
+  <rect x="648" y="222" width="264" height="134" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+  <text x="666" y="245" font-size="13.5" font-weight="700" fill="#0F172A">Delivery &amp; Runtime</text>
+
+  <rect x="664" y="257" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1" />
+  <text x="676" y="274" font-size="11.5" fill="#334155">Paced Burst Sender</text>
+
+  <rect x="664" y="289" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1" />
+  <text x="676" y="306" font-size="11.5" fill="#334155">Single-Instance Lockfile</text>
+
+  <rect x="664" y="321" width="232" height="26" rx="6" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1" />
+  <text x="676" y="338" font-size="11.5" fill="#334155">JSONL Audit &amp; Stats</text>
+
+  <!-- Connectors: Bottom Layer <-> Core Engine -->
+  <line x1="250" y1="402" x2="250" y2="371" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <text x="262" y="390" font-size="10.5" font-weight="500" fill="#64748B">Config &amp; locked corpus</text>
+
+  <line x1="552" y1="371" x2="552" y2="399" stroke="#D97706" stroke-width="1.6" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)" />
+  <text x="564" y="390" font-size="10.5" font-weight="500" fill="#B45309">Prompts &amp; candidates</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 3: ISOLATED DATA DIRECTORY & EXTERNAL PROVIDERS                  -->
+  <!-- ===================================================================== -->
+  <!-- Left: Isolated Data Directory -->
+  <rect x="32" y="402" width="436" height="98" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.5" />
+  <text x="48" y="423" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#334155">ISOLATED DATA DIRECTORY</text>
+  <text x="452" y="423" font-size="10.5" font-weight="600" text-anchor="end" fill="#64748B" class="mono">--data-dir</text>
+
+  <rect x="48" y="434" width="122" height="24" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="109" y="450" font-size="11" text-anchor="middle" fill="#0F172A" class="mono">persona.yaml</text>
+
+  <rect x="178" y="434" width="122" height="24" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="239" y="450" font-size="11" text-anchor="middle" fill="#0F172A" class="mono">corpus.jsonl</text>
+
+  <rect x="308" y="434" width="144" height="24" rx="6" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1" />
+  <text x="380" y="450" font-size="11" text-anchor="middle" fill="#065F46" class="mono">corpus.lock.json</text>
+
+  <rect x="48" y="465" width="126" height="24" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="111" y="481" font-size="11" text-anchor="middle" fill="#0F172A" class="mono">stickers.yaml</text>
+
+  <rect x="182" y="465" width="120" height="24" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="242" y="481" font-size="11" text-anchor="middle" fill="#0F172A" class="mono">sources.yaml</text>
+
+  <text x="452" y="481" font-size="10.5" text-anchor="end" fill="#64748B">SHA256 verified</text>
+
+  <!-- Right: External Providers -->
+  <rect x="492" y="402" width="436" height="98" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" />
+  <text x="508" y="423" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#B45309">EXTERNAL PROVIDERS</text>
+  <text x="912" y="423" font-size="10.5" font-weight="600" text-anchor="end" fill="#92400E" class="mono">providers.yaml</text>
+
+  <rect x="508" y="434" width="136" height="24" rx="6" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1" />
+  <text x="576" y="450" font-size="11" font-weight="500" text-anchor="middle" fill="#0F172A">OpenAI-compat</text>
+
+  <rect x="652" y="434" width="114" height="24" rx="6" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1" />
+  <text x="709" y="450" font-size="11" font-weight="500" text-anchor="middle" fill="#0F172A">Gemini</text>
+
+  <rect x="774" y="434" width="138" height="24" rx="6" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1" />
+  <text x="843" y="450" font-size="11" font-weight="500" text-anchor="middle" fill="#0F172A">Anthropic</text>
+
+  <rect x="508" y="465" width="124" height="24" rx="6" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1" />
+  <text x="570" y="481" font-size="11" font-weight="500" text-anchor="middle" fill="#0F172A">Local CLI</text>
+
+  <rect x="640" y="465" width="144" height="24" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" />
+  <text x="712" y="481" font-size="11" font-weight="500" text-anchor="middle" fill="#92400E">Offline Fallback</text>
+
+  <text x="912" y="481" font-size="10.5" text-anchor="end" fill="#92400E">Ordered chain</text>
+</svg>
